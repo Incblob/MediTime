@@ -1,14 +1,18 @@
-package optimizerobjects
+package Week
 
 import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+
+	// D "optimizer/Data/Days"
+	P "optimizer/Data/Persons"
+	"optimizer/Data/utils"
 	G "optimizer/cmd/globals"
 )
 
 type Week struct {
-	Persons           []Person
+	Persons           []P.Person
 	Week_restrictions []W_Restr_Impl
 	badness_score     float32
 }
@@ -61,8 +65,8 @@ func (w_r *W_Restr_workers_per_day) Calculate_badness_score(week Week) {
 	slog.Debug("\tcalculating bad_score for " + G.Bold + "restriction" + G.Reset + G.Underline + " workers_per_day")
 	var days_workers [7]int
 	for _, p := range week.Persons {
-		for i, d := range p.days {
-			if d.current_hours > 0 {
+		for i, d := range p.GetDays() {
+			if d.GetCurrentHours() > 0 {
 				days_workers[i] += 1
 			}
 		}
@@ -70,7 +74,7 @@ func (w_r *W_Restr_workers_per_day) Calculate_badness_score(week Week) {
 	var tot float32 = 0
 
 	for i := range days_workers {
-		tot += float32(abs_val(days_workers[i] - w_r.Days[i]))
+		tot += float32(utils.Abs_val(days_workers[i] - w_r.Days[i]))
 	}
 	fmt.Printf("tot workers per day = %v", tot)
 	// normalize against number of people.

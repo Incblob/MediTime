@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"log/slog"
 	opto "optimizer/Data/optimizer_objects"
@@ -49,8 +48,13 @@ func optimize(week opto.Week) {
 		person.Calculate_badness()
 		base_score += person.GetScore()
 	}
-	slog.Info(fmt.Sprintf(G.CGreen+G.Bold+"Base Score calculated: %v\n", base_score))
-	// for i := 0; i < 100; i++ {
 
+	// var copyOf func = func(w opto.Week){
+	// 	return opto.Week{Persons: w.Persons, Week_restrictions: w.Week_restrictions, w.badness_score }
+	// }
+
+	// slog.Info(fmt.Sprintf(G.CGreen+G.Bold+"Base Score calculated: %v\n", base_score))
+	// for i := 0; i < 100; i++ {
+	// 	week_temp=
 	// }
 }

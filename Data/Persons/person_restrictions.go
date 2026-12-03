@@ -1,8 +1,9 @@
-package optimizerobjects
+package Persons
 
 import (
 	"fmt"
 	"log/slog"
+	utils "optimizer/Data/utils"
 	G "optimizer/cmd/globals"
 )
 
@@ -40,10 +41,10 @@ func (r *Person_R_total_working_hours) calculate_badness(p Person) {
 	slog.Debug("\t\t  calculating bad_score for " + G.Bold + "restriction " + G.Reset + G.Underline + "total working hours")
 	var tot float32 = 0
 	for _, day := range p.days {
-		tot += float32(day.current_hours)
+		tot += float32(day.GetCurrentHours())
 	}
 	// normalized to max wanted
-	r.badness_score = abs_val(tot - r.Total_time)
+	r.badness_score = utils.Abs_val(tot - r.Total_time)
 	r.badness_score /= r.Total_time
 	slog.Debug(fmt.Sprintf(G.Underline+G.Bold+"Score  == %v", r.badness_score))
 }
@@ -89,13 +90,13 @@ func (r *Person_R_total_working_days) calculate_badness(p Person) {
 	var total_score float32 = 0
 
 	for _, day := range p.days {
-		if day.current_hours > 0 {
+		if day.GetCurrentHours() > 0 {
 			total_score += 1
 		}
 	}
 	// r.badness_score = total_score
 	// normalize to total days
-	r.badness_score = abs_val(total_score - float32(r.Total_days))
+	r.badness_score = utils.Abs_val(total_score - float32(r.Total_days))
 	r.badness_score /= float32(r.Total_days)
 
 	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badness_score))

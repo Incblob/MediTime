@@ -1,4 +1,4 @@
-package optimizerobjects
+package Days
 
 import (
 	"fmt"
@@ -33,13 +33,14 @@ func Make_day(num int, should_hours float32, max_hours float32) Day {
 	}
 
 	var day = Day{
-		nr:            num,
+		Nr:            num,
 		available:     available,
 		current_hours: 0,
 		restrictions:  restriction,
 		badness_score: 0,
+		rollback:      nil,
 	}
-	if r, s := day.validate(); r != true {
+	if r, s := day.Validate(); r != true {
 		panic(s)
 	}
 	return day
@@ -68,19 +69,43 @@ func MakeNormal5Days() [7]Day {
 	return days
 }
 
+type rollback_pair struct {
+	field string
+	value any
+}
+
 type Day struct {
-	nr            int
+	Nr            int
 	available     bool    // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
 	current_hours float32 // used to get whether the day is currently set in the shedule, don't use 'active'
 	restrictions  []D_Restr_Impl
 	badness_score float32
+	rollback      []*rollback_pair
 }
 
-func (d Day) validate() (bool, string) {
-	slog.Debug(fmt.Sprintf("validating Day %v", d.nr))
+func (d Day) GetAvailable() bool {
+	return d.available
+}
+
+func (d *Day) SetAvailable(set bool) {
+	d.rollback = append(d.rollback, &rollback_pair{"available", d.available})
+	d.available = set
+}
+
+func (d Day) GetCurrentHours() float32 {
+	return d.current_hours
+}
+
+func (d *Day) SetCurrentHours(set float32) {
+	d.rollback = append(d.rollback, &rollback_pair{"current_hours", d.current_hours})
+	d.current_hours = set
+}
+
+func (d Day) Validate() (bool, string) {
+	slog.Debug(fmt.Sprintf("validating Day %v", d.Nr))
 	for _, r := range d.restrictions {
 		if e, s := r.validate(); e != true {
-			panic(fmt.Sprintf("!Error for %v: %v", d.nr, s))
+			panic(fmt.Sprintf("!Error for %v: %v", d.Nr, s))
 		}
 	}
 
@@ -88,14 +113,14 @@ func (d Day) validate() (bool, string) {
 }
 
 func (d *Day) Calculate_badness() {
-	slog.Debug(fmt.Sprintf("\tcalculating bad_score for "+G.Bold+" DAY %v", d.nr))
+	slog.Debug(fmt.Sprintf("\tcalculating bad_score for "+G.Bold+" DAY %v", d.Nr))
 	var tot float32 = 0
 	for _, restriction := range d.restrictions {
 		restriction.calculate_badness(*d)
 		tot += restriction.GetScore()
 	}
 	d.badness_score = tot
-	slog.Info(fmt.Sprintf("\tScore for "+G.CYellow+"Day %v:"+G.Reset+G.CCyan+"%v", d.nr, d.badness_score))
+	slog.Info(fmt.Sprintf("\tScore for "+G.CYellow+"Day %v:"+G.Reset+G.CCyan+"%v", d.Nr, d.badness_score))
 }
 func (d Day) GetScore() float32 {
 	return d.badness_score
@@ -103,17 +128,21 @@ func (d Day) GetScore() float32 {
 
 func (d *Day) Make_change() {
 	if !d.available {
-		panic(fmt.Sprintf("trying to change NOT AVAILABLE Day %v", d.nr))
+		panic(fmt.Sprintf("trying to change NOT AVAILABLE Day %v", d.Nr))
 	}
 	// selected_change := rand.Int32N(int32(len(available_changes)))
 	change_nr := rand.IntN(len(day_available_changes))
 	day_available_changes[change_nr](d)
-	slog.Debug(fmt.Sprintf("making"+G.Underline+"change %v"+G.Reset+" on day %v", change_nr, d.nr))
+	slog.Debug(fmt.Sprintf("making"+G.Underline+"change %v"+G.Reset+" on day %v", change_nr, d.Nr))
 	d.Calculate_badness()
 }
 
 func (d *Day) change_hours() {
 	const amount float32 = 2
+	d.rollback = []*rollback_pair{{
+		field: "current_hours",
+		value: d.current_hours,
+	}}
 	//figure out direction of change_up
 	var change_up bool = false
 	if rand.Float32() > 0.5 {
@@ -129,4 +158,30 @@ func (d *Day) change_hours() {
 
 var day_available_changes = []func(d *Day){
 	(*Day).change_hours,
+}
+
+func (d *Day) Rollback() {
+	if len(d.rollback) == 0 {
+		slog.Debug(fmt.Sprintf("No rollback found for %v", d.Nr))
+		return
+	}
+	for _, p := range d.rollback {
+		var k, v = p.field, p.value
+		switch k {
+		case "current_hours":
+			if val, ok := v.(float32); ok {
+				d.current_hours = val
+			}
+		case "available":
+			if val, ok := v.(bool); ok {
+				d.available = val
+			}
+
+		}
+	}
+	d.rollback = []*rollback_pair{}
+}
+
+func (d *Day) ClearRollback() {
+	d.rollback = []*rollback_pair{}
 }

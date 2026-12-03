@@ -1,8 +1,9 @@
-package optimizerobjects
+package Days
 
 import (
 	"fmt"
 	"log/slog"
+	utils "optimizer/Data/utils"
 	G "optimizer/cmd/globals"
 )
 
@@ -44,7 +45,7 @@ func (r day_R_should_hours) validate() (bool, string) {
 
 func (r *day_R_should_hours) calculate_badness(day Day) {
 	slog.Debug("\t\t " + G.Bold + "DAY " + G.Reset + "- calculating bad_score for restriction" + G.Underline + " hours per day")
-	r.badness_score = abs_val(r.should_hours-day.current_hours) * r.scaling
+	r.badness_score = utils.Abs_val(r.should_hours-day.current_hours) * r.scaling
 	r.badness_score /= r.should_hours // normalize
 	slog.Debug(fmt.Sprintf(G.Bold+G.CCyan+"Score  == %v", r.badness_score))
 }
@@ -76,7 +77,7 @@ func (r day_R_max_hours) validate() (bool, string) {
 }
 
 func (r *day_R_max_hours) calculate_badness(day Day) {
-	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" max hours per day for day %v \n", day.nr))
+	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" max hours per day for day %v \n", day.Nr))
 	r.badness_score = max(day.current_hours-r.max_hours, 0) * r.scaling
 	r.badness_score /= r.max_hours
 	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badness_score))
@@ -103,8 +104,8 @@ func (r day_R_not_available) validate() (bool, string) {
 }
 
 func (r *day_R_not_available) calculate_badness(day Day) {
-	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" available for day %v \n", day.nr))
-	r.badness_score = bool_to_float((day.current_hours > 0)) * r.scaling
+	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" NOT available for day %v \n", day.Nr))
+	r.badness_score = utils.Bool_to_float((day.current_hours > 0)) * r.scaling
 	// does not need normalization as as gives bool value, scaling does everything
 	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badness_score))
 }

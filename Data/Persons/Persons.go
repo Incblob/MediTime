@@ -1,9 +1,10 @@
-package optimizerobjects
+package Persons
 
 import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	D "optimizer/Data/Days"
 	G "optimizer/cmd/globals"
 )
 
@@ -19,14 +20,14 @@ const (
 // 	People []Person
 // }
 
-func MakePerson(name string, days [7]Day, restrictions []P_Restr_impl) Person {
+func MakePerson(name string, days [7]D.Day, restrictions []P_Restr_impl) Person {
 	p := Person{
 		ID:             name,
 		days:           days,
 		in_schedule:    true,
 		restrictions:   restrictions,
 		badness_score:  0,
-		available_days: []*Day{},
+		available_days: []*D.Day{},
 	}
 	p.populate_available_days()
 	if r, s := p.validate(); r != true {
@@ -35,13 +36,19 @@ func MakePerson(name string, days [7]Day, restrictions []P_Restr_impl) Person {
 	return p
 }
 
+type rollback_person struct {
+	day_changes []int
+	values      []D.Day
+}
+
 type Person struct {
 	ID             string
-	days           [7]Day
+	days           [7]D.Day
 	in_schedule    bool
 	restrictions   []P_Restr_impl
 	badness_score  float32 // only update on change
-	available_days []*Day
+	available_days []*D.Day
+	rollback       rollback_person
 	// days_working_sheduled [7]int // Restriction_working_days
 }
 
@@ -53,7 +60,7 @@ func (p Person) validate() (bool, string) {
 		}
 	}
 	for _, d := range p.days {
-		if e, s := d.validate(); e != true {
+		if e, s := d.Validate(); e != true {
 			panic(fmt.Sprintf("!Error for %v: %v", p.ID, s))
 		}
 	}
@@ -61,13 +68,8 @@ func (p Person) validate() (bool, string) {
 	return true, ""
 }
 
-func (p *Person) populate_available_days() {
-	p.available_days = []*Day{}
-	for i := range p.days {
-		if p.days[i].available {
-			p.available_days = append(p.available_days, &p.days[i])
-		}
-	}
+func (p Person) GetDays() [7]D.Day {
+	return p.days
 }
 
 // returns the Person restriction score + the individual day scores
@@ -75,11 +77,20 @@ func (p Person) GetScore() float32 {
 	var tot_badness_score float32 = 0
 	tot_badness_score += p.badness_score
 	for _, day := range p.days {
-		if day.available {
-			p.badness_score += day.GetScore() // each object ony carries it's own tot_bad_score
-		}
+		// if day.available {
+		p.badness_score += day.GetScore() // each object ony carries it's own tot_bad_score
+		// }
 	}
 	return tot_badness_score
+}
+
+func (p *Person) populate_available_days() {
+	p.available_days = []*D.Day{}
+	for i := range p.days {
+		if p.days[i].GetAvailable() {
+			p.available_days = append(p.available_days, &p.days[i])
+		}
+	}
 }
 
 func (p *Person) Calculate_badness() {
@@ -93,10 +104,10 @@ func (p *Person) Calculate_badness() {
 	slog.Debug(G.Bold+G.CCyan+"Score person %v == %v", p.ID, p.badness_score)
 	// also calc for days subobjects
 	for _, day := range p.days {
-		if day.available {
-			day.Calculate_badness()
-			p.badness_score += day.GetScore() // each object ony carries it's own bad_score
-		}
+		// if day.available {
+		day.Calculate_badness()
+		p.badness_score += day.GetScore() // each object ony carries it's own bad_score
+		// }
 	}
 	slog.Info(fmt.Sprintf("Score for "+G.CYellow+"Person %v:"+G.Reset+G.CCyan+"%v", p.ID, p.badness_score))
 }
@@ -105,7 +116,7 @@ func (p *Person) Calculate_badness() {
 func (p Person) get_working_days() int {
 	var tot = 0
 	for _, day := range p.days {
-		if day.current_hours > 0 {
+		if day.GetCurrentHours() > 0 {
 			tot += 1 //bool_to_int(day.active)
 		}
 	}
@@ -121,26 +132,62 @@ func (p *Person) Make_change() {
 	p.Calculate_badness()
 }
 
-func (p *Person) change_day() {
+// TODO make all changes on the day level
+
+func (p *Person) change_day_internal() {
 
 	if len(p.available_days) < 1 {
 		panic(fmt.Sprintf("Person %v has no available days!", p.ID))
 	}
 
 	day_change := p.available_days[rand.IntN(len(p.days))]
-	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v", day_change.nr, p.ID))
+	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v", day_change.Nr, p.ID))
 
 	day_change.Make_change()
 
 }
-func (p *Person) change_day_availability() {
+func (p *Person) invert_day_availability() {
 	day := &p.days[rand.IntN(len(p.days))]
-	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v to AVAILABLE", day.nr, p.ID))
-	day.available = true
+	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v to AVAILABLE", day.Nr, p.ID))
+	day.SetAvailable(!day.GetAvailable())
 	p.populate_available_days()
 }
 
+func (p *Person) switch_days_hours() {
+	day1_ind := rand.IntN(len(p.days))
+	day2_ind := rand.IntN(len(p.days))
+	for day2_ind != day1_ind {
+		day2_ind = rand.IntN(len(p.days))
+	}
+
+	var temp = p.days[day1_ind].GetCurrentHours()
+	p.days[day1_ind].SetCurrentHours(p.days[day2_ind].GetCurrentHours())
+	p.days[day2_ind].SetCurrentHours(temp)
+	// p.days[day1_ind].current_hours, p.days[day2_ind].current_hours = p.days[day2_ind].current_hours, p.days[day1_ind].current_hours
+}
+
+func (p *Person) switch_days_availability() {
+	day1_ind := rand.IntN(len(p.days))
+	day2_ind := rand.IntN(len(p.days))
+	for day2_ind != day1_ind {
+		day2_ind = rand.IntN(len(p.days))
+	}
+	var temp = p.days[day1_ind].GetAvailable()
+	// p.days[day1_ind].available, p.days[day2_ind].available = p.days[day2_ind].available, p.days[day1_ind].available //doesn't work with setters
+	p.days[day1_ind].SetAvailable(p.days[day2_ind].GetAvailable())
+	p.days[day2_ind].SetAvailable(temp)
+
+}
+
 var person_available_changes = []func(p *Person){
-	(*Person).change_day,
-	(*Person).change_day_availability,
+	(*Person).change_day_internal,
+	(*Person).invert_day_availability,
+	(*Person).switch_days_hours,
+	(*Person).switch_days_availability,
+}
+
+func (p *Person) Rollback_Person() {
+	for _, d := range p.days {
+		d.Rollback()
+	}
 }
