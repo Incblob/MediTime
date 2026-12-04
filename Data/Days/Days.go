@@ -19,7 +19,7 @@ const (
 
 func Make_day(num int, should_hours float32, max_hours float32) Day {
 	var available bool
-	var restriction []D_Restr_Impl
+	var restriction []Day_Restriction
 
 	restriction = append(restriction, Make_day_R_max_hours(max_hours))
 
@@ -69,16 +69,19 @@ func MakeNormal5Days() [7]Day {
 	return days
 }
 
+// field and value before change
 type rollback_pair struct {
 	field string
 	value any
 }
 
+//   -----   DAY  ---------
+
 type Day struct {
 	Nr            int
 	available     bool    // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
 	current_hours float32 // used to get whether the day is currently set in the shedule, don't use 'active'
-	restrictions  []D_Restr_Impl
+	restrictions  []Day_Restriction
 	badness_score float32
 	rollback      []*rollback_pair
 }
@@ -126,6 +129,8 @@ func (d Day) GetScore() float32 {
 	return d.badness_score
 }
 
+// ------_-- CHANGES --------
+
 func (d *Day) Make_change() {
 	if !d.available {
 		panic(fmt.Sprintf("trying to change NOT AVAILABLE Day %v", d.Nr))
@@ -165,8 +170,9 @@ func (d *Day) Rollback() {
 		slog.Debug(fmt.Sprintf("No rollback found for %v", d.Nr))
 		return
 	}
-	for _, p := range d.rollback {
-		var k, v = p.field, p.value
+	for i := len(d.rollback) - 1; i < 0; i-- {
+		// for _, p := range  d.rollback  {
+		var k, v = d.rollback[i].field, d.rollback[i].value
 		switch k {
 		case "current_hours":
 			if val, ok := v.(float32); ok {
@@ -176,10 +182,9 @@ func (d *Day) Rollback() {
 			if val, ok := v.(bool); ok {
 				d.available = val
 			}
-
 		}
 	}
-	d.rollback = []*rollback_pair{}
+	d.ClearRollback()
 }
 
 func (d *Day) ClearRollback() {

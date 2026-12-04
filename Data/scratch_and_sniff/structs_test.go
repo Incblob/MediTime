@@ -1,4 +1,4 @@
-package optimizerobjects
+package scratch_and_sniff
 
 // import "testing"
 

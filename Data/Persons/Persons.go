@@ -20,14 +20,15 @@ const (
 // 	People []Person
 // }
 
-func MakePerson(name string, days [7]D.Day, restrictions []P_Restr_impl) Person {
+func MakePerson(name string, days [7]D.Day, restrictions []Person_Restriction) Person {
 	p := Person{
-		ID:             name,
-		days:           days,
-		in_schedule:    true,
-		restrictions:   restrictions,
-		badness_score:  0,
-		available_days: []*D.Day{},
+		ID:            name,
+		days:          days,
+		in_schedule:   true,
+		restrictions:  restrictions,
+		badness_score: 0,
+		// available_days: []*D.Day{},
+		available_days: []int{},
 	}
 	p.populate_available_days()
 	if r, s := p.validate(); r != true {
@@ -42,12 +43,13 @@ type rollback_person struct {
 }
 
 type Person struct {
-	ID             string
-	days           [7]D.Day
-	in_schedule    bool
-	restrictions   []P_Restr_impl
-	badness_score  float32 // only update on change
-	available_days []*D.Day
+	ID            string
+	days          [7]D.Day
+	in_schedule   bool
+	restrictions  []Person_Restriction
+	badness_score float32 // only update on change
+	// available_days []*D.Day // TODO,  this is weird with the days existing as well and all that.
+	available_days []int // TODO,  this is weird with the days existing as well and all that.
 	rollback       rollback_person
 	// days_working_sheduled [7]int // Restriction_working_days
 }
@@ -72,6 +74,10 @@ func (p Person) GetDays() [7]D.Day {
 	return p.days
 }
 
+func (p *Person) SetDay(ind int, d D.Day) {
+	p.days[ind] = d
+}
+
 // returns the Person restriction score + the individual day scores
 func (p Person) GetScore() float32 {
 	var tot_badness_score float32 = 0
@@ -85,10 +91,10 @@ func (p Person) GetScore() float32 {
 }
 
 func (p *Person) populate_available_days() {
-	p.available_days = []*D.Day{}
+	p.available_days = []int{}
 	for i := range p.days {
 		if p.days[i].GetAvailable() {
-			p.available_days = append(p.available_days, &p.days[i])
+			p.available_days = append(p.available_days, i)
 		}
 	}
 }
@@ -113,7 +119,7 @@ func (p *Person) Calculate_badness() {
 }
 
 // could turn into hours per day later
-func (p Person) get_working_days() int {
+func (p Person) Get_working_days() int {
 	var tot = 0
 	for _, day := range p.days {
 		if day.GetCurrentHours() > 0 {
@@ -132,20 +138,21 @@ func (p *Person) Make_change() {
 	p.Calculate_badness()
 }
 
-// TODO make all changes on the day level
-
 func (p *Person) change_day_internal() {
 
 	if len(p.available_days) < 1 {
-		panic(fmt.Sprintf("Person %v has no available days!", p.ID))
+		slog.Debug(fmt.Sprintf("Person %v has no available days!", p.ID))
+		return
 	}
 
-	day_change := p.available_days[rand.IntN(len(p.days))]
+	day_change := p.days[p.available_days[rand.IntN(len(p.days))]]
 	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v", day_change.Nr, p.ID))
 
 	day_change.Make_change()
 
 }
+
+// The Days itself still has an Not_available restriction, which lowers the score. So this does not circuvent that.
 func (p *Person) invert_day_availability() {
 	day := &p.days[rand.IntN(len(p.days))]
 	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v to AVAILABLE", day.Nr, p.ID))

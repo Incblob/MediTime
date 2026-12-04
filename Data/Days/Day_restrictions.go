@@ -9,7 +9,7 @@ import (
 
 /// --------------------- Restrictions ----------------
 
-type D_Restr_Impl interface {
+type Day_Restriction interface {
 	validate() (bool, string)
 	calculate_badness(d Day)
 	GetScore() float32
@@ -86,6 +86,8 @@ func (r *day_R_max_hours) calculate_badness(day Day) {
 func (r day_R_max_hours) GetScore() float32 {
 	return r.badness_score
 }
+
+// ---------- Day Not Available
 
 type day_R_not_available struct {
 	scaling       float32

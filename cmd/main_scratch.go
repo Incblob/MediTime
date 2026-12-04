@@ -1,7 +1,7 @@
 package main
 
-import optimizerobjects "optimizer/Data/optimizer_objects"
+import S "optimizer/Data/scratch_and_sniff"
 
 func main() {
-	optimizerobjects.Run_scratch()
+	S.Run_scratch()
 }

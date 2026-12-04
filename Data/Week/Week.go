@@ -53,10 +53,6 @@ type W_Restr_workers_per_day struct {
 	badness_score float32
 }
 
-// func (w_r W_Restr_workers_per_day)get_score() float32{
-// 	return w_r.score
-// }
-
 func (w_r W_Restr_workers_per_day) GetScore() float32 {
 	return w_r.badness_score
 }
@@ -82,7 +78,7 @@ func (w_r *W_Restr_workers_per_day) Calculate_badness_score(week Week) {
 	// TODO test if this is fine
 	tot /= float32(len(week.Persons))
 
-	w_r.badness_score = float32(tot)
+	w_r.badness_score = tot
 }
 
 func (w_r W_Restr_workers_per_day) validate() bool {

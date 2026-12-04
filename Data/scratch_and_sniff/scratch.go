@@ -1,4 +1,4 @@
-package optimizerobjects
+package scratch_and_sniff
 
 import (
 	"fmt"
@@ -14,8 +14,8 @@ func Run_scratch() {
 		"A",
 		D.MakeNormal5Days(),
 		[]P_Restr_impl{
-			&Person_R_total_working_hours{Total_time: 40, Scaling: 1},
-			&Person_R_total_working_hours{Total_time: 50, Scaling: 5},
+			&P.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
+			&P.Person_R_total_working_hours{Total_time: 50, Scaling: 5},
 		})
 
 	println(fmt.Sprintf("B:%+v", personA))
@@ -27,12 +27,14 @@ func Run_scratch() {
 	println(fmt.Sprintf("Name B: %+v", personB.ID))
 
 	println("***Day")
-	personB.days[6] = D.Make_day(8, 99, 99)
-	println(fmt.Sprintf("Day A: %+v", personA.days[6]))
-	println(fmt.Sprintf("Day B: %+v", personB.days[6]))
+	personB.SetDay(6, D.Make_day(8, 99, 99))
+	println(fmt.Sprintf("Day A: %+v", personA.GetDays()[6]))
+	println(fmt.Sprintf("Day B: %+v", personB.GetDays()[6]))
 
 	println("***Day - hours")
-	personB.days[6].current_hours = 600
+
+	personB.GetDays()[6].
+		personB.days[6].current_hours = 600
 	println(fmt.Sprintf("Day A: %+v", personA.days[6]))
 	println(fmt.Sprintf("Day B: %+v", personB.days[6]))
 
