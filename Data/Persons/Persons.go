@@ -70,8 +70,12 @@ func (p Person) validate() (bool, string) {
 	return true, ""
 }
 
-func (p Person) GetDays() [7]D.Day {
-	return p.days
+func (p *Person) GetDays() [7]*D.Day {
+	days := [7]*D.Day{}
+	for i := range len(p.days) {
+		days[i] = &p.days[i]
+	}
+	return days
 }
 
 func (p *Person) SetDay(ind int, d D.Day) {
@@ -93,7 +97,7 @@ func (p Person) GetScore() float32 {
 func (p *Person) populate_available_days() {
 	p.available_days = []int{}
 	for i := range p.days {
-		if p.days[i].GetAvailable() {
+		if p.days[i].IsAvailable() {
 			p.available_days = append(p.available_days, i)
 		}
 	}
@@ -156,7 +160,7 @@ func (p *Person) change_day_internal() {
 func (p *Person) invert_day_availability() {
 	day := &p.days[rand.IntN(len(p.days))]
 	slog.Debug(fmt.Sprintf(G.Bold+"Changing day %v"+G.Reset+" for person %v to AVAILABLE", day.Nr, p.ID))
-	day.SetAvailable(!day.GetAvailable())
+	day.SetAvailable(!day.IsAvailable())
 	p.populate_available_days()
 }
 
@@ -179,9 +183,9 @@ func (p *Person) switch_days_availability() {
 	for day2_ind != day1_ind {
 		day2_ind = rand.IntN(len(p.days))
 	}
-	var temp = p.days[day1_ind].GetAvailable()
+	var temp = p.days[day1_ind].IsAvailable()
 	// p.days[day1_ind].available, p.days[day2_ind].available = p.days[day2_ind].available, p.days[day1_ind].available //doesn't work with setters
-	p.days[day1_ind].SetAvailable(p.days[day2_ind].GetAvailable())
+	p.days[day1_ind].SetAvailable(p.days[day2_ind].IsAvailable())
 	p.days[day2_ind].SetAvailable(temp)
 
 }

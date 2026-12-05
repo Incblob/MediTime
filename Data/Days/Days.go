@@ -83,15 +83,15 @@ type Day struct {
 	current_hours float32 // used to get whether the day is currently set in the shedule, don't use 'active'
 	restrictions  []Day_Restriction
 	badness_score float32
-	rollback      []*rollback_pair
+	rollback      []rollback_pair
 }
 
-func (d Day) GetAvailable() bool {
+func (d Day) IsAvailable() bool {
 	return d.available
 }
 
 func (d *Day) SetAvailable(set bool) {
-	d.rollback = append(d.rollback, &rollback_pair{"available", d.available})
+	d.rollback = append(d.rollback, rollback_pair{"available", d.available})
 	d.available = set
 }
 
@@ -100,7 +100,7 @@ func (d Day) GetCurrentHours() float32 {
 }
 
 func (d *Day) SetCurrentHours(set float32) {
-	d.rollback = append(d.rollback, &rollback_pair{"current_hours", d.current_hours})
+	d.rollback = append(d.rollback, rollback_pair{"current_hours", d.current_hours})
 	d.current_hours = set
 }
 
@@ -111,7 +111,6 @@ func (d Day) Validate() (bool, string) {
 			panic(fmt.Sprintf("!Error for %v: %v", d.Nr, s))
 		}
 	}
-
 	return true, ""
 }
 
@@ -144,10 +143,6 @@ func (d *Day) Make_change() {
 
 func (d *Day) change_hours() {
 	const amount float32 = 2
-	d.rollback = []*rollback_pair{{
-		field: "current_hours",
-		value: d.current_hours,
-	}}
 	//figure out direction of change_up
 	var change_up bool = false
 	if rand.Float32() > 0.5 {
@@ -155,9 +150,9 @@ func (d *Day) change_hours() {
 	}
 
 	if change_up {
-		d.current_hours -= amount
+		d.SetCurrentHours(max(d.current_hours-amount, 0))
 	} else {
-		d.current_hours += amount
+		d.SetCurrentHours(d.current_hours + amount)
 	}
 }
 
@@ -188,5 +183,5 @@ func (d *Day) Rollback() {
 }
 
 func (d *Day) ClearRollback() {
-	d.rollback = []*rollback_pair{}
+	d.rollback = []rollback_pair{}
 }

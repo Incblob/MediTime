@@ -13,7 +13,7 @@ import (
 
 type Week struct {
 	Persons           []P.Person
-	Week_restrictions []W_Restr_Impl
+	Week_restrictions []Week_Restriction
 	badness_score     float32
 }
 
@@ -41,7 +41,7 @@ func (w Week) GetScore() float32 {
 
 // ------------------- Restrictions
 
-type W_Restr_Impl interface {
+type Week_Restriction interface {
 	validate() bool
 	Calculate_badness_score(w Week)
 	GetScore() float32

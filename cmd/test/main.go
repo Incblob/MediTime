@@ -3,7 +3,9 @@ package main
 import (
 	"log"
 	"log/slog"
-	opto "optimizer/Data/optimizer_objects"
+	D "optimizer/Data/Days"
+	P "optimizer/Data/Persons"
+	"optimizer/Data/Week"
 	G "optimizer/cmd/globals"
 )
 
@@ -13,34 +15,34 @@ func main() {
 	log.SetPrefix(G.Reset)
 
 	slog.Info("making person")
-	var personA = opto.MakePerson(
+	var personA = P.MakePerson(
 		"A",
-		opto.MakeNormal5Days(),
-		[]opto.P_Restr_impl{
-			&opto.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
-			&opto.Person_R_total_working_days{Total_days: 5, Scaling: 1},
+		D.MakeNormal5Days(),
+		[]P.Person_Restriction{
+			&P.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
+			&P.Person_R_total_working_days{Total_days: 5, Scaling: 1},
 		})
 
 	slog.Info("making personB")
-	var personB = opto.MakePerson(
+	var personB = P.MakePerson(
 		"B",
-		opto.MakeLimitedDays([7]bool{true, true, true, false, false, false, false}),
-		[]opto.P_Restr_impl{
-			&opto.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
+		D.MakeLimitedDays([7]bool{true, true, true, false, false, false, false}),
+		[]P.Person_Restriction{
+			&P.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
 		})
 
 	slog.Info("making Week")
-	var week = opto.Week{
-		Persons: []opto.Person{personA, personB},
-		Week_restrictions: []opto.W_Restr_Impl{
-			&opto.W_Restr_workers_per_day{Days: [7]int{2, 2, 2, 1, 1, 0, 0}},
+	var week = Week.Week{
+		Persons: []P.Person{personA, personB},
+		Week_restrictions: []Week.Week_Restriction{
+			&Week.W_Restr_workers_per_day{Days: [7]int{2, 2, 2, 1, 1, 0, 0}},
 		}}
 
 	optimize(week)
 
 }
 
-func optimize(week opto.Week) {
+func optimize(week Week.Week) {
 	var base_score float32 = 0
 	week.Calculate_badness()
 	base_score += week.GetScore()
