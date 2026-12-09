@@ -9,109 +9,119 @@ import (
 
 /// --------------------- Restrictions ----------------
 
-type Day_Restriction interface {
+type DayRestriction interface {
 	validate() (bool, string)
-	calculate_badness(d Day)
+	calculateBadness(d Day)
 	GetScore() float32
 }
 
-var scaling_map_day = map[string](float32){
-	"day_R_should_hours":  5,
-	"day_R_max_hours":     5,
-	"day_R_not_available": 20,
+type dayScalingStruct struct {
+	shouldHours  float32
+	maxHours     float32
+	notAvailable float32
+}
+
+var dayScaling = dayScalingStruct{
+	shouldHours:  5,
+	maxHours:     5,
+	notAvailable: 20,
 }
 
 // --------- Tot hours
-type day_R_should_hours struct {
-	should_hours  float32
-	badness_score float32
-	scaling       float32
+type dayRShouldHours struct {
+	shouldHours  float32
+	badnessScore float32
+	scaling      float32
 }
 
-func Make_day_R_hours(should_hours float32) *day_R_should_hours {
-	return &day_R_should_hours{
-		should_hours:  should_hours,
-		badness_score: 0,
-		scaling:       scaling_map_day["day_R_should_hours"],
+func MakeDayRHours(shouldHours float32) *dayRShouldHours {
+	return &dayRShouldHours{
+		shouldHours:  shouldHours,
+		badnessScore: 0,
+		scaling:      dayScaling.shouldHours,
 	}
 }
 
-func (r day_R_should_hours) validate() (bool, string) {
-	if r.should_hours < 0 {
+func (r dayRShouldHours) validate() (bool, string) {
+	if r.shouldHours < 0 {
 		return false, "hour limitation under 0"
 	}
 	return true, ""
 }
 
-func (r *day_R_should_hours) calculate_badness(day Day) {
+func (r *dayRShouldHours) calculateBadness(day Day) {
 	slog.Debug("\t\t " + G.Bold + "DAY " + G.Reset + "- calculating bad_score for restriction" + G.Underline + " hours per day")
-	r.badness_score = utils.Abs_val(r.should_hours-day.current_hours) * r.scaling
-	r.badness_score /= r.should_hours // normalize
-	slog.Debug(fmt.Sprintf(G.Bold+G.CCyan+"Score  == %v", r.badness_score))
+	r.badnessScore = utils.AbsVal(r.shouldHours - day.currentHours)
+	r.badnessScore *= r.scaling
+	r.badnessScore /= r.shouldHours // normalize
+
+	slog.Debug(fmt.Sprintf(G.Bold+G.CCyan+"Score  == %v", r.badnessScore))
 }
 
-func (r day_R_should_hours) GetScore() float32 {
-	return r.badness_score
+func (r dayRShouldHours) GetScore() float32 {
+	return r.badnessScore
 }
 
 // ------ daily hours max
-type day_R_max_hours struct {
-	max_hours     float32
-	badness_score float32
-	scaling       float32
+type dayRMaxHours struct {
+	maxHours     float32
+	badnessScore float32
+	scaling      float32
 }
 
-func Make_day_R_max_hours(should_hours float32) *day_R_max_hours {
-	return &day_R_max_hours{
-		max_hours:     should_hours,
-		badness_score: 0,
-		scaling:       scaling_map_day["day_R_max_hours"],
+func MakeDayRMaxHours(shouldHours float32) *dayRMaxHours {
+	return &dayRMaxHours{
+		maxHours:     shouldHours,
+		badnessScore: 0,
+		scaling:      dayScaling.maxHours,
 	}
 }
 
-func (r day_R_max_hours) validate() (bool, string) {
-	if r.max_hours < 0 {
+func (r dayRMaxHours) validate() (bool, string) {
+	if r.maxHours < 0 {
 		return false, "hour limitation under 0"
 	}
 	return true, ""
 }
 
-func (r *day_R_max_hours) calculate_badness(day Day) {
+func (r *dayRMaxHours) calculateBadness(day Day) {
 	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" max hours per day for day %v \n", day.Nr))
-	r.badness_score = max(day.current_hours-r.max_hours, 0) * r.scaling
-	r.badness_score /= r.max_hours
-	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badness_score))
+	r.badnessScore = max(day.currentHours-r.maxHours, 0)
+	r.badnessScore *= r.scaling
+	r.badnessScore /= r.maxHours
+	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badnessScore))
 }
 
-func (r day_R_max_hours) GetScore() float32 {
-	return r.badness_score
+func (r dayRMaxHours) GetScore() float32 {
+	return r.badnessScore
 }
 
 // ---------- Day Not Available
 
-type day_R_not_available struct {
-	scaling       float32
-	badness_score float32
+type dayRNotAvailable struct {
+	scaling      float32
+	badnessScore float32
 }
 
-func Make_day_R_not_available() *day_R_not_available {
-	return &day_R_not_available{
-		badness_score: 0,
-		scaling:       scaling_map_day["day_R_not_available"],
+func MakeDayRNotAvailable() *dayRNotAvailable {
+	return &dayRNotAvailable{
+		badnessScore: 0,
+		scaling:      dayScaling.notAvailable,
 	}
 }
 
-func (r day_R_not_available) validate() (bool, string) {
+func (r dayRNotAvailable) validate() (bool, string) {
 	return true, ""
 }
 
-func (r *day_R_not_available) calculate_badness(day Day) {
+func (r *dayRNotAvailable) calculateBadness(day Day) {
 	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" NOT available for day %v \n", day.Nr))
-	r.badness_score = utils.Bool_to_float((day.current_hours > 0)) * r.scaling
+	r.badnessScore = utils.BoolToFloat((day.currentHours > 0))
+	r.badnessScore *= r.scaling
 	// does not need normalization as as gives bool value, scaling does everything
-	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badness_score))
+	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badnessScore))
 }
 
-func (r day_R_not_available) GetScore() float32 {
-	return r.badness_score
+func (r dayRNotAvailable) GetScore() float32 {
+	return r.badnessScore
 }

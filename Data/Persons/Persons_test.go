@@ -6,6 +6,8 @@ import (
 	D "optimizer/Data/Days"
 )
 
+//TODO  check tests
+
 func TestMakePersonAndAvailableDays(t *testing.T) {
 	days := D.MakeNormal5Days()
 	p := MakePerson("Alice", days, nil)
@@ -13,10 +15,10 @@ func TestMakePersonAndAvailableDays(t *testing.T) {
 	if p.ID != "Alice" {
 		t.Fatalf("person ID = %q, want Alice", p.ID)
 	}
-	if !p.in_schedule {
+	if !p.inSchedule {
 		t.Fatal("new person should be in schedule")
 	}
-	if got := len(p.available_days); got != 5 {
+	if got := len(p.availableDays); got != 5 {
 		t.Fatalf("available days = %d, want 5", got)
 	}
 }
@@ -24,14 +26,14 @@ func TestMakePersonAndAvailableDays(t *testing.T) {
 func TestPersonGetSetAndWorkingDays(t *testing.T) {
 	p := MakePerson("Bob", D.MakeNormal5Days(), nil)
 	p.GetDays()[0].SetCurrentHours(7)
-	p.SetDay(1, D.Make_day(1, 8, 8))
+	p.SetDay(1, D.MakeDay(1, 8, 8))
 	scheduledDays := D.MakeNormal5Days()
 	for i := range 5 {
 		scheduledDays[i].SetCurrentHours(8)
 	}
 	p.SetDayS(scheduledDays)
 
-	if got := p.Get_working_days(); got != 5 {
+	if got := p.GetWorkingDays(); got != 5 {
 		t.Fatalf("working days = %d, want 5", got)
 	}
 
@@ -49,15 +51,15 @@ func TestPersonCalculateBadnessAndGetScore(t *testing.T) {
 	for i := range 5 {
 		days[i].SetCurrentHours(8)
 	}
-	restriction := &Person_R_total_working_hours{
-		Total_time: 40,
-		Scaling:    5,
+	restriction := &PersonRTotalWorkingHours{
+		TotalTime: 40,
+		Scaling:   5,
 	}
-	p := MakePerson("Carol", days, []Person_Restriction{restriction})
-	p.Calculate_badness()
+	p := MakePerson("Carol", days, []PersonRestriction{restriction})
+	p.CalculateBadness()
 
-	if p.badness_score != 0 {
-		t.Fatalf("person restriction badness = %v, want 0", p.badness_score)
+	if p.badnessScore != 0 {
+		t.Fatalf("person restriction badness = %v, want 0", p.badnessScore)
 	}
 	if got := p.GetScore(); got != 0 {
 		t.Fatalf("person total score = %v, want 0", got)
@@ -69,14 +71,14 @@ func TestPersonWorkingDaysRestriction(t *testing.T) {
 	for i := range 5 {
 		days[i].SetCurrentHours(8)
 	}
-	restriction := &Person_R_total_working_days{Total_days: 5, Scaling: 10}
-	restriction.calculate_badness(MakePerson("Dana", days, nil))
+	restriction := &PersonRTotalWorkingDays{TotalDays: 5, Scaling: 10}
+	restriction.calculateBadness(MakePerson("Dana", days, nil))
 	if got := restriction.GetScore(); got != 0 {
 		t.Fatalf("working-days restriction score = %v, want 0", got)
 	}
 
 	days[4].SetCurrentHours(0)
-	restriction.calculate_badness(MakePerson("Dana", days, nil))
+	restriction.calculateBadness(MakePerson("Dana", days, nil))
 	if got := restriction.GetScore(); got != 0.2 {
 		t.Fatalf("working-days restriction score = %v, want 0.2", got)
 	}
@@ -87,7 +89,7 @@ func TestPersonSwitchDaysHoursAndAvailability(t *testing.T) {
 	p.days[0].SetCurrentHours(2)
 	p.days[1].SetCurrentHours(6)
 
-	p.switch_days_hours()
+	p.switchDaysHours()
 	hours := [7]float32{}
 	for i := range p.days {
 		hours[i] = p.days[i].GetCurrentHours()
@@ -107,7 +109,7 @@ func TestPersonSwitchDaysHoursAndAvailability(t *testing.T) {
 	}
 	changed := false
 	for attempt := 0; attempt < 20; attempt++ {
-		p.switch_days_availability()
+		p.switchDaysAvailability()
 		for i := range p.days {
 			if before[i] != p.days[i].IsAvailable() {
 				changed = true
@@ -118,8 +120,8 @@ func TestPersonSwitchDaysHoursAndAvailability(t *testing.T) {
 	if !changed {
 		t.Fatal("switch_days_availability did not change availability")
 	}
-	if len(p.available_days) != countAvailable(p.days) {
-		t.Fatalf("available_days = %d, want %d", len(p.available_days), countAvailable(p.days))
+	if len(p.availableDays) != countAvailable(p.days) {
+		t.Fatalf("available_days = %d, want %d", len(p.availableDays), countAvailable(p.days))
 	}
 }
 
@@ -128,7 +130,7 @@ func TestPersonChangeDayInternalUsesAvailableDay(t *testing.T) {
 	p := MakePerson("Frank", days, nil)
 	p.days[0].SetCurrentHours(8)
 
-	p.change_day_internal()
+	p.changeDayInternal()
 
 	if got := p.days[0].GetCurrentHours(); got < 0 {
 		t.Fatalf("available day hours became negative: %v", got)
@@ -140,7 +142,7 @@ func TestPersonRollback(t *testing.T) {
 	p.days[0].SetAvailable(false)
 	p.days[0].SetCurrentHours(6)
 
-	p.Rollback_Person()
+	p.RollbackPerson()
 
 	if !p.days[0].IsAvailable() {
 		t.Fatal("person rollback did not restore day availability")

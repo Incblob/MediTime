@@ -5,7 +5,7 @@ import (
 )
 
 func TestMakeDayAvailableAndUnavailable(t *testing.T) {
-	available := Make_day(Monday, 8, 10)
+	available := MakeDay(Monday, 8, 10)
 	if !available.IsAvailable() {
 		t.Fatal("Make_day should mark a positive desired-hours day as available")
 	}
@@ -16,7 +16,7 @@ func TestMakeDayAvailableAndUnavailable(t *testing.T) {
 		t.Fatalf("available day restrictions = %d, want 2", len(available.restrictions))
 	}
 
-	unavailable := Make_day(Sunday, 0, 8)
+	unavailable := MakeDay(Sunday, 0, 8)
 	if unavailable.IsAvailable() {
 		t.Fatal("Make_day should mark a zero desired-hours day as unavailable")
 	}
@@ -47,7 +47,7 @@ func TestMakeLimitedAndNormalDays(t *testing.T) {
 }
 
 func TestDaySettersAndSetEntireDay(t *testing.T) {
-	day := Make_day(Monday, 8, 8)
+	day := MakeDay(Monday, 8, 8)
 	day.SetAvailable(false)
 	day.SetCurrentHours(6)
 
@@ -58,7 +58,7 @@ func TestDaySettersAndSetEntireDay(t *testing.T) {
 		t.Fatalf("GetCurrentHours = %v, want 6", got)
 	}
 
-	replacement := Make_day(Tuesday, 8, 12)
+	replacement := MakeDay(Tuesday, 8, 12)
 	replacement.SetCurrentHours(4)
 	day.SetEntireDay(replacement)
 
@@ -74,23 +74,23 @@ func TestDaySettersAndSetEntireDay(t *testing.T) {
 }
 
 func TestDayCalculateBadness(t *testing.T) {
-	day := Make_day(Monday, 8, 8)
+	day := MakeDay(Monday, 8, 8)
 
 	day.SetCurrentHours(8)
-	day.Calculate_badness()
+	day.CalculateBadness()
 	if got := day.GetBadnessScore(); got != 0 {
 		t.Fatalf("badness at desired hours = %v, want 0", got)
 	}
 
 	day.SetCurrentHours(10)
-	day.Calculate_badness()
+	day.CalculateBadness()
 	if got := day.GetBadnessScore(); got <= 0 {
 		t.Fatalf("badness above max hours = %v, want positive", got)
 	}
 }
 
 func TestDayRollback(t *testing.T) {
-	day := Make_day(Monday, 8, 8)
+	day := MakeDay(Monday, 8, 8)
 	day.SetAvailable(false)
 	day.SetCurrentHours(6)
 
@@ -108,33 +108,33 @@ func TestDayRollback(t *testing.T) {
 }
 
 func TestDayRestrictionsValidationAndScoring(t *testing.T) {
-	hours := Make_day_R_hours(8)
+	hours := MakeDayRHours(8)
 	if ok, _ := hours.validate(); !ok {
 		t.Fatal("valid hours restriction should validate")
 	}
-	desired := Make_day(Monday, 8, 8)
+	desired := MakeDay(Monday, 8, 8)
 	desired.SetCurrentHours(8)
-	hours.calculate_badness(desired)
+	hours.calculateBadness(desired)
 	if got := hours.GetScore(); got != 0 {
 		t.Fatalf("desired-hours score = %v, want 0", got)
 	}
 
-	maxHours := Make_day_R_max_hours(8)
+	maxHours := MakeDayRMaxHours(8)
 	if ok, _ := maxHours.validate(); !ok {
 		t.Fatal("valid max-hours restriction should validate")
 	}
-	overMax := Make_day(Monday, 8, 8)
+	overMax := MakeDay(Monday, 8, 8)
 	overMax.SetCurrentHours(10)
-	maxHours.calculate_badness(overMax)
+	maxHours.calculateBadness(overMax)
 	if got := maxHours.GetScore(); got <= 0 {
 		t.Fatalf("max-hours score = %v, want positive", got)
 	}
 
-	unavailable := Make_day_R_not_available()
-	assigned := Make_day(Monday, 0, 8)
+	unavailable := MakeDayRNotAvailable()
+	assigned := MakeDay(Monday, 0, 8)
 	assigned.SetAvailable(false)
 	assigned.SetCurrentHours(4)
-	unavailable.calculate_badness(assigned)
+	unavailable.calculateBadness(assigned)
 	if got := unavailable.GetScore(); got != 20 {
 		t.Fatalf("not-available score = %v, want 20", got)
 	}

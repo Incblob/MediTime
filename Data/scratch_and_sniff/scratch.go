@@ -9,13 +9,13 @@ import (
 // import(
 // opto "optimizer/Data/optimizer_objects"
 // )
-func Run_scratch() {
+func RunScratch() {
 	var personA = P.MakePerson(
 		"A",
 		D.MakeNormal5Days(),
-		[]P.Person_Restriction{
-			&P.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
-			&P.Person_R_total_working_hours{Total_time: 50, Scaling: 5},
+		[]P.PersonRestriction{
+			&P.PersonRTotalWorkingHours{TotalTime: 40},
+			&P.PersonRTotalWorkingHours{TotalTime: 50},
 		})
 
 	println(fmt.Sprintf("B:%+v", personA))
@@ -27,7 +27,7 @@ func Run_scratch() {
 	println(fmt.Sprintf("Name B: %+v", personB.ID))
 
 	println("***Day")
-	personB.SetDay(6, D.Make_day(8, 99, 99))
+	personB.SetDay(6, D.MakeDay(8, 99, 99))
 	println(fmt.Sprintf("Day A: %+v", personA.GetDays()[6]))
 	println(fmt.Sprintf("Day B: %+v", personB.GetDays()[6]))
 

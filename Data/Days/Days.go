@@ -17,28 +17,28 @@ const (
 	Sunday
 )
 
-func Make_day(num int, should_hours float32, max_hours float32) Day {
+func MakeDay(num int, shouldHours float32, maxHours float32) Day {
 	var available bool
-	var restriction []Day_Restriction
+	var restriction []DayRestriction
 
-	restriction = append(restriction, Make_day_R_max_hours(max_hours))
+	restriction = append(restriction, MakeDayRMaxHours(maxHours))
 
-	if should_hours > 0 {
+	if shouldHours > 0 {
 		available = true
-		restriction = append(restriction, Make_day_R_hours(should_hours))
+		restriction = append(restriction, MakeDayRHours(shouldHours))
 	} else {
 		available = false
-		restriction = append(restriction, Make_day_R_not_available())
+		restriction = append(restriction, MakeDayRNotAvailable())
 
 	}
 
 	var day = Day{
-		Nr:            num,
-		available:     available,
-		current_hours: 0,
-		restrictions:  restriction,
-		badness_score: 0,
-		rollback:      nil,
+		Nr:           num,
+		available:    available,
+		currentHours: 0,
+		restrictions: restriction,
+		badnessScore: 0,
+		rollback:     nil,
 	}
 	if r, s := day.Validate(); r != true {
 		panic(s)
@@ -50,9 +50,9 @@ func MakeLimitedDays(available [7]bool) [7]Day {
 	var days = [7]Day{}
 	for i, d := range available {
 		if d {
-			days[i] = Make_day(i, 8, 8)
+			days[i] = MakeDay(i, 8, 8)
 		} else {
-			days[i] = Make_day(i, 0, 8)
+			days[i] = MakeDay(i, 0, 8)
 		}
 	}
 	return days
@@ -61,16 +61,16 @@ func MakeLimitedDays(available [7]bool) [7]Day {
 func MakeNormal5Days() [7]Day {
 	var days = [7]Day{}
 	for i := range 5 {
-		days[i] = Make_day(i, 8, 8)
+		days[i] = MakeDay(i, 8, 8)
 	}
 	for i := 5; i < 7; i++ {
-		days[i] = Make_day(i, 0, 8)
+		days[i] = MakeDay(i, 0, 8)
 	}
 	return days
 }
 
 // field and value before change
-type rollback_pair struct {
+type rollbackPair struct {
 	field string
 	value any
 }
@@ -78,12 +78,12 @@ type rollback_pair struct {
 //   -----   DAY  ---------
 
 type Day struct {
-	Nr            int
-	available     bool              //CHANGEABLE  // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
-	current_hours float32           // CHANGEABLE used to get whether the day is currently set in the shedule, don't use 'active'
-	restrictions  []Day_Restriction //CHANGEABLE
-	badness_score float32
-	rollback      []rollback_pair //CHANGEABLE
+	Nr           int
+	available    bool             //CHANGEABLE  // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
+	currentHours float32          // CHANGEABLE used to get whether the day is currently set in the shedule, don't use 'active'
+	restrictions []DayRestriction //CHANGEABLE
+	badnessScore float32
+	rollback     []rollbackPair //CHANGEABLE
 }
 
 func (d Day) IsAvailable() bool {
@@ -92,28 +92,28 @@ func (d Day) IsAvailable() bool {
 
 func (d *Day) SetEntireDay(day Day) {
 	d.SetAvailable(day.available)
-	d.SetCurrentHours(day.current_hours)
+	d.SetCurrentHours(day.currentHours)
 	d.SetRestrictions(day.restrictions)
-	d.Calculate_badness()
+	d.CalculateBadness()
 }
 
-func (d *Day) SetRestrictions(rs []Day_Restriction) {
-	d.rollback = append(d.rollback, rollback_pair{"restrictions", d.restrictions})
+func (d *Day) SetRestrictions(rs []DayRestriction) {
+	d.rollback = append(d.rollback, rollbackPair{"restrictions", d.restrictions})
 	d.restrictions = rs
 }
 
 func (d *Day) SetAvailable(set bool) {
-	d.rollback = append(d.rollback, rollback_pair{"available", d.available})
+	d.rollback = append(d.rollback, rollbackPair{"available", d.available})
 	d.available = set
 }
 
 func (d Day) GetCurrentHours() float32 {
-	return d.current_hours
+	return d.currentHours
 }
 
 func (d *Day) SetCurrentHours(set float32) {
-	d.rollback = append(d.rollback, rollback_pair{"current_hours", d.current_hours})
-	d.current_hours = set
+	d.rollback = append(d.rollback, rollbackPair{"current_hours", d.currentHours})
+	d.currentHours = set
 }
 
 func (d Day) Validate() (bool, string) {
@@ -126,50 +126,49 @@ func (d Day) Validate() (bool, string) {
 	return true, ""
 }
 
-func (d *Day) Calculate_badness() {
+func (d *Day) CalculateBadness() {
 	slog.Debug(fmt.Sprintf("\tcalculating bad_score for "+G.Bold+" DAY %v", d.Nr))
 	var tot float32 = 0
-	for _, restriction := range d.restrictions {
-		restriction.calculate_badness(*d)
-		tot += restriction.GetScore()
+	for i := range d.restrictions {
+		d.restrictions[i].calculateBadness(*d)
+		tot += d.restrictions[i].GetScore()
 	}
-	d.badness_score = tot
-	slog.Info(fmt.Sprintf("\tScore for "+G.CYellow+"Day %v:"+G.Reset+G.CCyan+"%v", d.Nr, d.badness_score))
+	d.badnessScore = tot
+	slog.Info(fmt.Sprintf("\tScore for "+G.CYellow+"Day %v:"+G.Reset+G.CCyan+"%v", d.Nr, d.badnessScore))
 }
 func (d Day) GetBadnessScore() float32 {
-	return d.badness_score
+	return d.badnessScore
 }
 
 // ------_-- CHANGES --------
 
-func (d *Day) Make_change() {
+func (d *Day) MakeChange() {
 	if !d.available {
 		panic(fmt.Sprintf("trying to change NOT AVAILABLE Day %v", d.Nr))
 	}
-	// selected_change := rand.Int32N(int32(len(available_changes)))
-	change_nr := rand.IntN(len(day_available_changes))
-	day_available_changes[change_nr](d)
-	slog.Debug(fmt.Sprintf("making"+G.Underline+"change %v"+G.Reset+" on day %v", change_nr, d.Nr))
-	d.Calculate_badness()
+	changeNr := rand.IntN(len(dayAvailableChanges))
+	dayAvailableChanges[changeNr](d)
+	slog.Debug(fmt.Sprintf("making"+G.Underline+"change %v"+G.Reset+" on day %v", changeNr, d.Nr))
+	d.CalculateBadness()
 }
 
-func (d *Day) change_hours() {
+func (d *Day) changeHours() {
 	const amount float32 = 2
-	//figure out direction of change_up
-	var change_up bool = false
+	//figure out direction of changeUp
+	var changeUp bool = false
 	if rand.Float32() > 0.5 {
-		change_up = true
+		changeUp = true
 	}
 
-	if change_up {
-		d.SetCurrentHours(max(d.current_hours-amount, 0))
+	if changeUp {
+		d.SetCurrentHours(max(d.currentHours-amount, 0))
 	} else {
-		d.SetCurrentHours(d.current_hours + amount)
+		d.SetCurrentHours(d.currentHours + amount)
 	}
 }
 
-var day_available_changes = []func(d *Day){
-	(*Day).change_hours,
+var dayAvailableChanges = []func(d *Day){
+	(*Day).changeHours,
 }
 
 func (d *Day) Rollback() {
@@ -178,19 +177,18 @@ func (d *Day) Rollback() {
 		return
 	}
 	for i := len(d.rollback) - 1; i >= 0; i-- {
-		// for _, p := range  d.rollback  {
 		var k, v = d.rollback[i].field, d.rollback[i].value
 		switch k {
 		case "current_hours":
 			if val, ok := v.(float32); ok {
-				d.current_hours = val
+				d.currentHours = val
 			}
 		case "available":
 			if val, ok := v.(bool); ok {
 				d.available = val
 			}
 		case "restrictions":
-			if val, ok := v.([]Day_Restriction); ok {
+			if val, ok := v.([]DayRestriction); ok {
 				d.restrictions = val
 			}
 		default:
@@ -201,5 +199,5 @@ func (d *Day) Rollback() {
 }
 
 func (d *Day) ClearRollback() {
-	d.rollback = []rollback_pair{}
+	d.rollback = []rollbackPair{}
 }
