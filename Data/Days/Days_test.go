@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// todo check tests
+
 func TestMakeDayAvailableAndUnavailable(t *testing.T) {
 	available := MakeDay(Monday, 8, 10)
 	if !available.IsAvailable() {

@@ -28,7 +28,7 @@ func (w *Week) CalculateBadness() {
 	slog.Info(G.CPurple + "calculating bad_score for" + G.Bold + " WEEK")
 	var score float32 = 0
 	for _, r := range w.WeekRestrictions {
-		r.CalculateBadnessScore(*w)
+		r.CalculateBadness(*w)
 		score += r.GetScore()
 	}
 	w.badnessScore = score
@@ -43,7 +43,7 @@ func (w Week) GetScore() float32 {
 
 type WeekRestriction interface {
 	validate() bool
-	CalculateBadnessScore(w Week)
+	CalculateBadness(w Week)
 	GetScore() float32
 }
 
@@ -57,7 +57,7 @@ func (wR WRestrWorkersPerDay) GetScore() float32 {
 	return wR.badnessScore
 }
 
-func (wR *WRestrWorkersPerDay) CalculateBadnessScore(week Week) {
+func (wR *WRestrWorkersPerDay) CalculateBadness(week Week) {
 	slog.Debug("\tcalculating bad_score for " + G.Bold + "restriction" + G.Reset + G.Underline + " workers_per_day")
 	var daysWorkers [7]int
 	for i := range week.Persons {

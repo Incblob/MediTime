@@ -24,7 +24,7 @@ type dayScalingStruct struct {
 var dayScaling = dayScalingStruct{
 	shouldHours:  5,
 	maxHours:     5,
-	notAvailable: 20,
+	notAvailable: 40,
 }
 
 // --------- Tot hours
@@ -34,6 +34,7 @@ type dayRShouldHours struct {
 	scaling      float32
 }
 
+// exclusive with NotAvailable at init of day. See Days.MakeDay
 func MakeDayRHours(shouldHours float32) *dayRShouldHours {
 	return &dayRShouldHours{
 		shouldHours:  shouldHours,
@@ -98,6 +99,7 @@ func (r dayRMaxHours) GetScore() float32 {
 
 // ---------- Day Not Available
 
+// If the day is available for scheduling. The day can still be set to available, but the score it penalized.
 type dayRNotAvailable struct {
 	scaling      float32
 	badnessScore float32
@@ -116,7 +118,8 @@ func (r dayRNotAvailable) validate() (bool, string) {
 
 func (r *dayRNotAvailable) calculateBadness(day Day) {
 	slog.Debug(fmt.Sprintf("\t\t - calculating bad_score for restriction"+G.Underline+" NOT available for day %v \n", day.Nr))
-	r.badnessScore = utils.BoolToFloat((day.currentHours > 0))
+	// r.badnessScore = utils.BoolToFloat((day.currentHours > 0)) // ? change to use day.available ?
+	r.badnessScore = utils.BoolToFloat(day.available) // ? change to use day.currentHours ?
 	r.badnessScore *= r.scaling
 	// does not need normalization as as gives bool value, scaling does everything
 	slog.Debug(fmt.Sprintf(G.CCyan+G.Bold+"Score  == %v", r.badnessScore))

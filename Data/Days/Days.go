@@ -78,12 +78,13 @@ type rollbackPair struct {
 //   -----   DAY  ---------
 
 type Day struct {
-	Nr           int
-	available    bool             //CHANGEABLE  // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
-	currentHours float32          // CHANGEABLE used to get whether the day is currently set in the shedule, don't use 'active'
-	restrictions []DayRestriction //CHANGEABLE
+	Nr        int
+	available bool // CHANGEABLE  // Is the day available for sheduling (not set to false),
+	// can change as part of the optimization process, but the RESTRICTION to not be available does not.
+	currentHours float32 // CHANGEABLE used to get whether the day is currently set in the shedule, don't use 'active'
+	restrictions []DayRestriction
 	badnessScore float32
-	rollback     []rollbackPair //CHANGEABLE
+	rollback     []rollbackPair
 }
 
 func (d Day) IsAvailable() bool {
