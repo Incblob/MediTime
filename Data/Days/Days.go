@@ -79,15 +79,27 @@ type rollback_pair struct {
 
 type Day struct {
 	Nr            int
-	available     bool    // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
-	current_hours float32 // used to get whether the day is currently set in the shedule, don't use 'active'
-	restrictions  []Day_Restriction
+	available     bool              //CHANGEABLE  // Is the day available for sheduling (not set to 0), does *not* mean that the day has any hours sheduled.
+	current_hours float32           // CHANGEABLE used to get whether the day is currently set in the shedule, don't use 'active'
+	restrictions  []Day_Restriction //CHANGEABLE
 	badness_score float32
-	rollback      []rollback_pair
+	rollback      []rollback_pair //CHANGEABLE
 }
 
 func (d Day) IsAvailable() bool {
 	return d.available
+}
+
+func (d *Day) SetEntireDay(day Day) {
+	d.SetAvailable(day.available)
+	d.SetCurrentHours(day.current_hours)
+	d.SetRestrictions(day.restrictions)
+	d.Calculate_badness()
+}
+
+func (d *Day) SetRestrictions(rs []Day_Restriction) {
+	d.rollback = append(d.rollback, rollback_pair{"restrictions", d.restrictions})
+	d.restrictions = rs
 }
 
 func (d *Day) SetAvailable(set bool) {
@@ -124,7 +136,7 @@ func (d *Day) Calculate_badness() {
 	d.badness_score = tot
 	slog.Info(fmt.Sprintf("\tScore for "+G.CYellow+"Day %v:"+G.Reset+G.CCyan+"%v", d.Nr, d.badness_score))
 }
-func (d Day) GetScore() float32 {
+func (d Day) GetBadnessScore() float32 {
 	return d.badness_score
 }
 
@@ -165,7 +177,7 @@ func (d *Day) Rollback() {
 		slog.Debug(fmt.Sprintf("No rollback found for %v", d.Nr))
 		return
 	}
-	for i := len(d.rollback) - 1; i < 0; i-- {
+	for i := len(d.rollback) - 1; i >= 0; i-- {
 		// for _, p := range  d.rollback  {
 		var k, v = d.rollback[i].field, d.rollback[i].value
 		switch k {
@@ -177,6 +189,12 @@ func (d *Day) Rollback() {
 			if val, ok := v.(bool); ok {
 				d.available = val
 			}
+		case "restrictions":
+			if val, ok := v.([]Day_Restriction); ok {
+				d.restrictions = val
+			}
+		default:
+			panic("Unsupported rollback pair")
 		}
 	}
 	d.ClearRollback()

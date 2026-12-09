@@ -5,11 +5,13 @@ import (
 	"log/slog"
 	"math/rand/v2"
 
-	// D "optimizer/Data/Days"
+	D "optimizer/Data/Days"
 	P "optimizer/Data/Persons"
 	"optimizer/Data/utils"
 	G "optimizer/cmd/globals"
 )
+
+// TODO check ranges for value copying
 
 type Week struct {
 	Persons           []P.Person
@@ -60,8 +62,8 @@ func (w_r W_Restr_workers_per_day) GetScore() float32 {
 func (w_r *W_Restr_workers_per_day) Calculate_badness_score(week Week) {
 	slog.Debug("\tcalculating bad_score for " + G.Bold + "restriction" + G.Reset + G.Underline + " workers_per_day")
 	var days_workers [7]int
-	for _, p := range week.Persons {
-		for i, d := range p.GetDays() {
+	for i := range week.Persons {
+		for i, d := range week.Persons[i].GetDays() {
 			if d.GetCurrentHours() > 0 {
 				days_workers[i] += 1
 			}
@@ -91,9 +93,41 @@ func (w_r W_Restr_workers_per_day) validate() bool {
 }
 
 // optimization
-func (w *Week) Make_change() {
 
+var week_available_changes = []func(w *Week){
+	(*Week).person_internal_change,
+	(*Week).switch_person_days,
+}
+
+func (w *Week) switch_person_days() {
+	if len(w.Persons) < 2 {
+		slog.Debug("Only one person available, cannot *switch days*")
+		return
+	}
+	indices := rand.Perm(len(w.Persons)) // get two indices
+	temp1 := [7]D.Day{}
+	for i, d := range w.Persons[indices[0]].GetDays() { // get the values of the days
+		temp1[i] = *d
+	}
+	temp2 := [7]D.Day{}
+	for i, d := range w.Persons[indices[1]].GetDays() {
+		temp2[i] = *d
+	}
+
+	w.Persons[indices[0]].SetDayS(temp2)
+	w.Persons[indices[1]].SetDayS(temp1)
+}
+
+func (w *Week) person_internal_change() {
 	change_person := rand.IntN(len(w.Persons))
 	slog.Debug(fmt.Sprintf("making"+G.Underline+"change"+G.Reset+" on Person %v", w.Persons[change_person].ID))
 	w.Persons[change_person].Make_change()
+}
+
+func (w *Week) make_change() {
+	change := rand.IntN(len(week_available_changes))
+	slog.Debug(fmt.Sprintf("making" + G.Underline + "change" + G.Reset + " on Week"))
+	week_available_changes[change](w)
+	w.Calculate_badness()
+
 }
