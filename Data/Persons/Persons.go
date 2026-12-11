@@ -71,6 +71,10 @@ func (p *Person) SetDay(ind int, d D.Day) {
 	p.days[ind] = d
 }
 
+func (p *Person) SetDayCurrentHours(nr int, hours float32) {
+	p.days[nr].SetCurrentHours(hours)
+}
+
 func (p *Person) SetDayS(newDays [7]D.Day) {
 	for i, n_d := range newDays {
 		p.days[i].SetEntireDay(n_d)

@@ -105,6 +105,10 @@ func (d *Day) SetRestrictions(rs []DayRestriction) {
 
 func (d *Day) SetAvailable(set bool) {
 	d.rollback = append(d.rollback, rollbackPair{"available", d.available})
+	if set == false {
+		d.rollback = append(d.rollback, rollbackPair{"current_hours", d.currentHours})
+		d.currentHours = 0
+	}
 	d.available = set
 }
 
@@ -141,7 +145,7 @@ func (d Day) GetBadnessScore() float32 {
 	return d.badnessScore
 }
 
-// ------_-- CHANGES --------
+// -------- CHANGES --------
 
 func (d *Day) MakeChange() {
 	if !d.available {

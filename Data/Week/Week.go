@@ -93,7 +93,7 @@ func (wR WRestrWorkersPerDay) validate() bool {
 // optimization
 
 var weekAvailableChanges = []func(w *Week){
-	(*Week).personInternalChange,
+	(*Week).PersonInternalChange,
 	(*Week).switchPersonDays,
 }
 
@@ -116,13 +116,13 @@ func (w *Week) switchPersonDays() {
 	w.Persons[indices[1]].SetDayS(temp1)
 }
 
-func (w *Week) personInternalChange() {
+func (w *Week) PersonInternalChange() {
 	changePerson := rand.IntN(len(w.Persons))
 	slog.Debug(fmt.Sprintf("making"+G.Underline+"change"+G.Reset+" on Person %v", w.Persons[changePerson].ID))
 	w.Persons[changePerson].MakeChange()
 }
 
-func (w *Week) makeChange() {
+func (w *Week) WeekInternalChange() {
 	change := rand.IntN(len(weekAvailableChanges))
 	slog.Debug(fmt.Sprintf("making" + G.Underline + "change" + G.Reset + " on Week"))
 	weekAvailableChanges[change](w)
