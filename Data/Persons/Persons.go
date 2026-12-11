@@ -39,7 +39,7 @@ type Person struct {
 	restrictions  []PersonRestriction
 	badnessScore  float32 // only update on change
 	availableDays []int   // TODO,  this is weird with the days existing as well and all that.
-	rollback      rollbackPerson
+	// rollback      rollbackPerson
 	// days_working_sheduled [7]int // Restriction_working_days
 }
 
@@ -190,5 +190,11 @@ var personAvailableChanges = []func(p *Person){
 func (p *Person) RollbackPerson() {
 	for i := range p.days {
 		p.days[i].Rollback()
+	}
+}
+
+func (p *Person) ClearRollback() {
+	for i := range p.days {
+		p.days[i].ClearRollback()
 	}
 }

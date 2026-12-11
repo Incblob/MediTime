@@ -122,10 +122,23 @@ func (w *Week) PersonInternalChange() {
 	w.Persons[changePerson].MakeChange()
 }
 
-func (w *Week) WeekInternalChange() {
+// takes one of the available changes (week and person) and applies it
+func (w *Week) WeekMakeChange() {
 	change := rand.IntN(len(weekAvailableChanges))
 	slog.Debug(fmt.Sprintf("making" + G.Underline + "change" + G.Reset + " on Week"))
 	weekAvailableChanges[change](w)
 	w.CalculateBadness()
 
+}
+
+func (w *Week) RollbackAll() {
+	for i := range w.Persons {
+		w.Persons[i].RollbackPerson()
+	}
+}
+
+func (w *Week) ClearRollback() {
+	for i := range w.Persons {
+		w.Persons[i].ClearRollback()
+	}
 }
