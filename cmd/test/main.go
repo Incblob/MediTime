@@ -1,40 +1,44 @@
 package main
 
 import (
+	"log"
+	"log/slog"
+	D "optimizer/Data/Days"
+	P "optimizer/Data/Persons"
 	"optimizer/Data/Week"
+	G "optimizer/cmd/globals"
 )
 
 func main() {
-	/*
-		// slog.SetFlags(slog.Lshortfile)
-		log.SetPrefix(G.Reset)
+	// slog.SetFlags(slog.Lshortfile)
+	log.SetPrefix(G.Reset)
 
-		slog.Info("making person")
-		var personA = P.MakePerson(
-			"A",
-			D.MakeNormal5Days(),
-			[]P.Person_Restriction{
-				&P.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
-				&P.Person_R_total_working_days{Total_days: 5, Scaling: 1},
-			})
+	slog.Info("making person")
+	var personA = P.MakePerson(
+		"A",
+		D.MakeNormal5Days(),
+		[]P.PersonRestriction{
+			&P.PersonRTotalWorkingDays{TotalDays: 5},
+			&P.PersonRTotalWorkingHours{TotalTime: 4},
+		})
 
-		slog.Info("making personB")
-		var personB = P.MakePerson(
-			"B",
-			D.MakeLimitedDays([7]bool{true, true, true, false, false, false, false}),
-			[]P.Person_Restriction{
-				&P.Person_R_total_working_hours{Total_time: 40, Scaling: 1},
-			})
+	slog.Info("making personB")
+	var personB = P.MakePerson(
+		"B",
+		D.MakeLimitedDays([7]bool{true, true, true, false, false, false, false}),
+		[]P.PersonRestriction{
+			&P.PersonRTotalWorkingHours{TotalTime: 40},
+		})
 
-		slog.Info("making Week")
-		var week = Week.Week{
-			Persons: []P.Person{personA, personB},
-			Week_restrictions: []Week.Week_Restriction{
-				&Week.W_Restr_workers_per_day{Days: [7]int{2, 2, 2, 1, 1, 0, 0}},
-			}}
+	slog.Info("making Week")
+	var week = Week.Week{
+		Persons: []P.Person{personA, personB},
+		WeekRestrictions: []Week.WeekRestriction{
+			&Week.WRestrWorkersPerDay{Days: [7]int{2, 2, 2, 1, 1, 0, 0}},
+		}}
 
-		optimize(week)
-	*/
+	optimize(week)
+
 }
 
 func optimize(week Week.Week) {

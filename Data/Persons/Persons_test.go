@@ -53,7 +53,6 @@ func TestPersonCalculateBadnessAndGetScore(t *testing.T) {
 	}
 	restriction := &PersonRTotalWorkingHours{
 		TotalTime: 40,
-		Scaling:   5,
 	}
 	p := MakePerson("Carol", days, []PersonRestriction{restriction})
 	p.CalculateBadness()
@@ -71,7 +70,7 @@ func TestPersonWorkingDaysRestriction(t *testing.T) {
 	for i := range 5 {
 		days[i].SetCurrentHours(8)
 	}
-	restriction := &PersonRTotalWorkingDays{TotalDays: 5, Scaling: 10}
+	restriction := &PersonRTotalWorkingDays{TotalDays: 5}
 	restriction.calculateBadness(MakePerson("Dana", days, nil))
 	if got := restriction.GetScore(); got != 0 {
 		t.Fatalf("working-days restriction score = %v, want 0", got)

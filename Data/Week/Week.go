@@ -18,8 +18,12 @@ type Week struct {
 }
 
 func (w Week) validate() (bool, string) {
+	// todo add action validation for number of weights and stuff.
 	if len(w.Persons) < 1 {
 		return false, "no persons assigned!"
+	}
+	if len(weekAvailableChanges) != len(weekAvailableChangesWeights) {
+		panic("!Error for Week: Length mismatch for available Changes and Weights")
 	}
 	return true, ""
 }
@@ -48,6 +52,15 @@ type WeekRestriction interface {
 }
 
 // ----- workers per day
+
+type weekScalingStruct struct {
+	workersPerDay float32
+}
+
+var weekScaling = weekScalingStruct{
+	workersPerDay: 5,
+}
+
 type WRestrWorkersPerDay struct {
 	Days         [7]int
 	badnessScore float32
@@ -77,6 +90,7 @@ func (wR *WRestrWorkersPerDay) CalculateBadness(week Week) {
 	// The more people the less relevant is the deviation per day? maybe?
 	// TODO check normalizations
 	tot /= float32(len(week.Persons))
+	tot *= weekScaling.workersPerDay
 
 	wR.badnessScore = tot
 }
@@ -90,13 +104,18 @@ func (wR WRestrWorkersPerDay) validate() bool {
 	return true
 }
 
-// optimization
+// ▶▶▶ optimization
 
+// available changes to make. see weekAvailableChangesWeights for probabilities
 var weekAvailableChanges = []func(w *Week){
 	(*Week).PersonInternalChange,
 	(*Week).switchPersonDays,
 }
 
+// change probability weights
+var weekAvailableChangesWeights = []int{3, 1}
+
+// Changes
 func (w *Week) switchPersonDays() {
 	if len(w.Persons) < 2 {
 		slog.Debug("Only one person available, cannot *switch days*")
@@ -124,11 +143,10 @@ func (w *Week) PersonInternalChange() {
 
 // takes one of the available changes (week and person) and applies it
 func (w *Week) WeekMakeChange() {
-	change := rand.IntN(len(weekAvailableChanges))
+	change := utils.WeightedSelection(weekAvailableChangesWeights)
 	slog.Debug(fmt.Sprintf("making" + G.Underline + "change" + G.Reset + " on Week"))
 	weekAvailableChanges[change](w)
 	w.CalculateBadness()
-
 }
 
 func (w *Week) RollbackAll() {

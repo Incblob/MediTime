@@ -35,7 +35,6 @@ var scalingPerson = ScalingPersonStruct{
 // Restriction on how many hours per WEEK to work.
 type PersonRTotalWorkingHours struct {
 	TotalTime    float32
-	Scaling      float32 // do not define on init
 	badnessScore float32 // do not define on init
 }
 
@@ -68,7 +67,6 @@ func (r PersonRTotalWorkingHours) GetScore() float32 {
 // Restriction on how many days per WEEK to work.
 type PersonRTotalWorkingDays struct {
 	TotalDays    int
-	Scaling      float32 // do not define on init
 	badnessScore float32 // do not define on init
 }
 

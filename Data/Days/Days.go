@@ -145,7 +145,7 @@ func (d Day) GetBadnessScore() float32 {
 	return d.badnessScore
 }
 
-// -------- CHANGES --------
+// ======== CHANGES ========
 
 func (d *Day) MakeChange() {
 	if !d.available {
@@ -175,6 +175,8 @@ func (d *Day) changeHours() {
 var dayAvailableChanges = []func(d *Day){
 	(*Day).changeHours,
 }
+
+// Rollback
 
 func (d *Day) Rollback() {
 	if len(d.rollback) == 0 {

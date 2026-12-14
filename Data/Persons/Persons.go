@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	D "optimizer/Data/Days"
+	"optimizer/Data/utils"
 	G "optimizer/cmd/globals"
 )
 
@@ -27,11 +28,6 @@ func MakePerson(name string, days [7]D.Day, restrictions []PersonRestriction) Pe
 	return p
 }
 
-type rollbackPerson struct {
-	dayChanges []int
-	values     []D.Day
-}
-
 type Person struct {
 	ID            string
 	days          [7]D.Day
@@ -39,8 +35,6 @@ type Person struct {
 	restrictions  []PersonRestriction
 	badnessScore  float32 // only update on change
 	availableDays []int   // TODO,  this is weird with the days existing as well and all that.
-	// rollback      rollbackPerson
-	// days_working_sheduled [7]int // Restriction_working_days
 }
 
 func (p Person) validate() (bool, string) {
@@ -54,6 +48,9 @@ func (p Person) validate() (bool, string) {
 		if e, s := p.days[i].Validate(); e != true {
 			panic(fmt.Sprintf("!Error for %v: %v", p.ID, s))
 		}
+	}
+	if len(personAvailableChanges) != len(personAvailableChangesWeights) {
+		panic(fmt.Sprintf("!Error for %v: Length mismatch for available Changes and Weights", p.ID))
 	}
 
 	return true, ""
@@ -130,8 +127,19 @@ func (p Person) GetWorkingDays() int {
 
 // MOVES
 
+var personAvailableChanges = []func(p *Person){
+	(*Person).changeDayInternal,
+	(*Person).invertDayAvailability,
+	(*Person).switchDaysHours,
+	(*Person).switchDaysAvailability,
+}
+
+var personAvailableChangesWeights = []int{
+	2, 1, 1, 1,
+}
+
 func (p *Person) MakeChange() {
-	changeNr := rand.IntN(len(personAvailableChanges))
+	changeNr := utils.WeightedSelection(personAvailableChangesWeights)
 	personAvailableChanges[changeNr](p)
 	slog.Debug(fmt.Sprintf("making"+G.Underline+"change %v"+G.Reset+" on Person %v", changeNr, p.ID))
 	p.CalculateBadness()
@@ -178,13 +186,6 @@ func (p *Person) switchDaysAvailability() {
 	p.days[day1Ind].SetAvailable(p.days[day2Ind].IsAvailable())
 	p.days[day2Ind].SetAvailable(temp)
 	p.populateAvailableDays()
-}
-
-var personAvailableChanges = []func(p *Person){
-	(*Person).changeDayInternal,
-	(*Person).invertDayAvailability,
-	(*Person).switchDaysHours,
-	(*Person).switchDaysAvailability,
 }
 
 func (p *Person) RollbackPerson() {
